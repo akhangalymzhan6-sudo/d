@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Калькулятор дробей</title>
+<style>
+:root{
+  --bg:#f3f5f9;--card:#fff;--text:#1b2230;--muted:#6a7386;--line:#dfe3eb;
+  --accent:#2f6fed;--accent-soft:#e8effe;--on-accent:#fff;
+  --a:#2f6fed;--b:#e8590c;--ok:#16884a;--ok-soft:#e7f6ee;--err:#c43030;--err-bg:#fdeeee;
+  --hi:#e8590c;--paper:#fffef8;--grid:#dbe4f1;--pad:#a3acbd;--input:#fff;
+  --shadow:0 1px 2px rgba(20,30,60,.05),0 6px 20px rgba(20,30,60,.05);
+  --cw:1.9rem;
+}
+[data-theme=dark]{
+  --bg:#12151c;--card:#1b1f29;--text:#e9ecf3;--muted:#98a1b4;--line:#2f3647;
+  --accent:#6f9dff;--accent-soft:#232f4b;--on-accent:#0c1222;
+  --a:#6f9dff;--b:#ff9a5c;--ok:#4cc38a;--ok-soft:#18302a;--err:#ff7d7d;--err-bg:#3b2227;
+  --hi:#ffa36b;--paper:#181c25;--grid:#283043;--pad:#5d6678;--input:#141820;--shadow:none;
+}
+*{box-sizing:border-box}
+html{font-size:18px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.45}
+body.kb-open{padding-bottom:calc(var(--kbh,260px) + 12px)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.hwrap{max-width:860px;margin:0 auto;padding:.55rem 1rem .35rem;display:flex;align-items:center;gap:.5rem}
+h1{font-size:1.2rem;margin:0;flex:1}
+.iconbtn{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 .75rem;display:inline-flex;align-items:center;gap:.4rem;font-weight:600;font-size:.9rem}
+.iconbtn.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+nav.tabs{max-width:860px;margin:0 auto;padding:0 1rem .55rem;display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem}
+.tab{min-height:48px;padding:.3rem .4rem;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:.92rem;line-height:1.15}
+.tab[aria-selected=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+main{max-width:860px;margin:0 auto;padding:1rem}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:1.1rem 1.2rem;box-shadow:var(--shadow);margin-bottom:1rem}
+.stepl{display:flex;align-items:center;gap:.55rem;font-weight:800;font-size:1rem;margin:0 0 .7rem}
+.stepl .num{width:1.7rem;height:1.7rem;border-radius:50%;background:var(--accent);color:var(--on-accent);display:inline-flex;align-items:center;justify-content:center;font-size:.9rem;flex:0 0 auto}
+.stepl.sub{margin-top:1.2rem}
+.lead{color:var(--muted);margin:-.35rem 0 .8rem;font-size:.92rem}
+/* ввод */
+.expr{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:1rem 1.2rem;padding:.3rem 0 .2rem}
+.opsym{font-size:2.4rem;font-weight:800;color:var(--accent);min-width:2rem;text-align:center}
+.fin{display:flex;align-items:center;gap:.4rem}
+.fin input{border:2px solid var(--line);background:var(--input);border-radius:12px;text-align:center;font-size:1.5rem;font-weight:700;height:3.1rem;padding:0 .3rem;min-width:3.3rem;outline:none;font-variant-numeric:tabular-nums}
+.fin input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.fin input.bad{border-color:var(--err);box-shadow:0 0 0 3px var(--err-bg)}
+.fin .w{font-size:1.9rem;height:3.7rem}
+.fin .w:placeholder-shown:not(:focus){border-style:dashed;background:transparent}
+.fin .w::placeholder{font-size:.75rem;font-weight:600;color:var(--pad)}
+.fin.nowhole .w{display:none}
+.nd{display:flex;flex-direction:column;align-items:stretch;gap:5px}
+.nd .bar{height:3px;border-radius:2px;background:var(--text)}
+.opbar{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;margin-top:.2rem}
+.opbar button,.modebar button{min-height:56px;border-radius:14px;border:2px solid var(--line);background:var(--input);font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;padding:.3rem}
+.opbar button b{font-size:1.5rem}
+.opbar button span,.modebar button span{font-size:.8rem;color:var(--muted);font-weight:600}
+.opbar button.on,.modebar button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.opbar button.on span,.modebar button.on span{color:var(--accent)}
+.modebar{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+.modebar button{font-size:.95rem}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-top:1rem;padding-top:.9rem;border-top:1px dashed var(--line)}
+.chips .lab{font-size:.85rem;color:var(--muted);font-weight:700;margin-right:.2rem}
+.chip{border:1px solid var(--line);background:var(--input);border-radius:999px;padding:.35rem .8rem;font-size:.9rem;font-weight:600;min-height:38px}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.prec{display:flex;align-items:center;justify-content:center;gap:.5rem;margin-top:.8rem;font-weight:600;color:var(--muted)}
+.prec input{width:3.6rem;height:44px;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--input);font-weight:700;color:var(--text)}
+.cin input.num{width:9rem;height:3.3rem;font-size:1.5rem;font-weight:700;text-align:center;border:2px solid var(--line);border-radius:12px;background:var(--input);outline:none}
+.cin input.num:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+/* ответ */
+.ansbox{text-align:center}
+.big{font-size:2rem;font-weight:800;margin:.2rem 0 .5rem;overflow-x:auto;white-space:nowrap;padding:.2rem 0}
+.big .res{color:var(--ok)}
+.alt{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin:.4rem 0 .2rem}
+.alt div{background:var(--input);border:1px solid var(--line);border-radius:12px;padding:.35rem .8rem;font-size:1.05rem}
+.alt div small{color:var(--muted);font-weight:600;margin-right:.35rem}
+.err{background:var(--err-bg);color:var(--err);border-radius:12px;padding:.8rem 1rem;font-weight:700;text-align:center}
+.empty{color:var(--muted);text-align:center;padding:.6rem 0}
+.btn{min-height:50px;padding:.5rem 1.2rem;border-radius:12px;border:1px solid var(--line);background:var(--input);font-weight:700}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.wide{display:block;width:100%;margin-top:1rem}
+.btns{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin-top:.8rem}
+.note{color:var(--muted);font-size:.9rem;text-align:center;margin:.3rem 0}
+/* математика */
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em;position:relative;font-variant-numeric:tabular-nums;line-height:1.15}
+.fr>.nu{border-bottom:2px solid currentColor;padding:0 .2em .05em;width:100%;text-align:center}
+.fr>.de{padding:.05em .2em 0}
+.fr>.dm{position:absolute;right:-.6em;top:-.55em;font-size:.65em;color:var(--hi);font-weight:800}
+.wh{font-size:1.15em;margin-right:.05em;vertical-align:middle}
+.m{font-size:1.2rem;margin:.45rem 0;overflow-x:auto;padding:.15rem 0}
+ol.steps{list-style:none;margin:.6rem 0 0;padding:0;counter-reset:s;text-align:left}
+ol.steps>li{counter-increment:s;position:relative;padding:.75rem .2rem .75rem 2.9rem;border-top:1px solid var(--line)}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:.75rem;width:2rem;height:2rem;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:800;display:flex;align-items:center;justify-content:center}
+ol.steps .st{font-weight:800;margin-bottom:.15rem}
+ol.steps p{margin:.25rem 0}
+/* шкала */
+.scale{margin:.8rem 0 .2rem;text-align:left}
+.srow{display:grid;grid-template-columns:5rem 1fr;align-items:center;gap:.6rem;margin:.55rem 0}
+.slab{text-align:right;font-size:1.15rem;font-weight:800}
+.track{position:relative;height:2.2rem;border-radius:8px;background:var(--input);border:1px solid var(--line);overflow:hidden}
+.unit{position:absolute;top:0;bottom:0;border-left:1px solid var(--pad);border-right:1px solid var(--pad)}
+.fill{position:absolute;top:0;bottom:0;opacity:.85}
+.seg-l{position:absolute;top:0;bottom:0;width:0;border-left:1px solid var(--card)}
+.axis{position:relative;height:1.6rem;margin-left:5.6rem;font-size:.8rem;color:var(--muted)}
+.tick{position:absolute;top:0;transform:translateX(-50%)}
+.tick::before{content:"";display:block;width:1px;height:6px;background:var(--muted);margin:0 auto 2px}
+/* тетрадь */
+.nbwrap{overflow-x:auto;padding:.4rem 0 .6rem;text-align:center}
+.nbwrap{scroll-margin-top:130px}
+.nb{display:inline-grid;background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:var(--cw) var(--cw);border:1px solid var(--grid);border-radius:6px;font-size:1.3rem;font-variant-numeric:tabular-nums}
+.nb .c{display:flex;align-items:center;justify-content:center;font-weight:600;position:relative}
+.nb .c.pad{color:var(--pad)}
+.nb .c.small{font-size:.72rem;align-items:flex-end;padding-bottom:.1rem;color:var(--hi);font-weight:800}
+.nb .c.dot{font-size:1rem;align-items:flex-end;color:var(--hi);line-height:1}
+.nb .c.sgd{transform:translateY(50%);color:var(--muted)}
+.nb .c.sgu{transform:translateY(-50%);color:var(--muted)}
+.nb .c.cmk{justify-content:flex-end;align-items:flex-end;transform:translateX(.22em);font-weight:800;pointer-events:none;padding-bottom:.05rem}
+.nb .c.hi{color:var(--hi)}
+.nb .c.hi:not(.cmk):not(.small):not(.dot):not(.sgu):not(.sgd){background:color-mix(in srgb,var(--hi) 16%,transparent);border-radius:4px}
+.nb .hl{align-self:end;border-bottom:2px solid var(--text);height:0}
+.nb .vl{justify-self:start;border-left:2px solid var(--text);width:0}
+.nb .hl.hi{border-color:var(--hi)}
+.stepnav{display:flex;gap:.5rem;align-items:center;justify-content:center;margin:.6rem 0}
+.stepnav .cnt{font-weight:700;color:var(--muted);min-width:5.5rem;text-align:center}
+.stepbox{border:2px solid var(--accent-soft);border-radius:14px;padding:.7rem 1rem;margin:.4rem 0;background:var(--input);text-align:left}
+.stepbox .st{font-weight:800;color:var(--accent);margin-bottom:.2rem}
+/* клавиатура */
+#kb{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(0,0,0,.12);padding:.5rem .5rem calc(.5rem + env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .2s}
+body.kb-open #kb{transform:none}
+.kbg{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.kbg button{height:50px;border-radius:12px;border:1px solid var(--line);background:var(--input);font-size:1.35rem;font-weight:700;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.kbg button.f{font-size:.82rem;background:var(--accent-soft);color:var(--accent);line-height:1.1}
+.kbg button.w2{grid-column:span 2}
+@media (max-width:600px){
+  html{font-size:17px}
+  main{padding:.7rem}
+  .card{padding:.9rem;border-radius:16px}
+  .tab{font-size:.8rem}
+  .big{font-size:1.6rem}
+  .opbar button span{font-size:.72rem}
+  .modebar button{font-size:.8rem}
+  .cin input.num{width:7.2rem}
+  .expr{gap:.6rem .5rem}
+  .opsym{font-size:1.9rem;min-width:1.3rem}
+  .fin{gap:.25rem}
+  .fin input{font-size:1.2rem;height:2.6rem;min-width:2.5rem;border-radius:10px}
+  .fin .w{font-size:1.45rem;height:3rem}
+  .fin .w::placeholder{font-size:.6rem}
+  .srow{grid-template-columns:4rem 1fr}.axis{margin-left:4.6rem}
+  .iconbtn .t{display:none}
+}
+footer{max-width:860px;margin:0 auto;padding:0 1rem 1.5rem;color:var(--muted);font-size:.82rem;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <h1>Калькулятор дробей</h1>
+    <button class="iconbtn" id="kbBtn" aria-pressed="false">⌨ <span class="t">Клавиатура</span></button>
+    <button class="iconbtn" id="themeBtn" title="Светлая / тёмная тема">☾</button>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="ops" aria-selected="true">Действия</button>
+    <button class="tab" role="tab" data-tab="cmp" aria-selected="false">Сравнение</button>
+    <button class="tab" role="tab" data-tab="mix" aria-selected="false">Смешанные<br>числа</button>
+    <button class="tab" role="tab" data-tab="col" aria-selected="false">В столбик</button>
+  </nav>
+</header>
+
+<main>
+<!-- ДЕЙСТВИЯ -->
+<section class="panel active" id="p-ops">
+  <div class="card">
+    <div class="stepl"><span class="num">1</span>Введите две дроби</div>
+    <p class="lead">Числитель — сверху, знаменатель — снизу. Пустое поле слева — для целой части (если число смешанное).</p>
+    <div class="expr"><div id="opsA"></div><div class="opsym" id="opsSym">+</div><div id="opsB"></div></div>
+    <div class="stepl sub"><span class="num">2</span>Выберите действие</div>
+    <div class="opbar" id="opsOp">
+      <button data-op="+" class="on"><b>+</b><span>сложить</span></button>
+      <button data-op="−"><b>−</b><span>вычесть</span></button>
+      <button data-op="×"><b>×</b><span>умножить</span></button>
+      <button data-op="÷"><b>÷</b><span>разделить</span></button>
+    </div>
+    <div class="chips" id="opsEx"><span class="lab">Готовые примеры:</span></div>
+  </div>
+  <div class="card ansbox" id="opsOut"></div>
+</section>
+
+<!-- СРАВНЕНИЕ -->
+<section class="panel" id="p-cmp">
+  <div class="card">
+    <div class="stepl"><span class="num">1</span>Введите две дроби</div>
+    <p class="lead">Узнаем, какая из них больше.</p>
+    <div class="expr"><div id="cmpA"></div><div class="opsym" id="cmpSym">?</div><div id="cmpB"></div></div>
+    <div class="chips" id="cmpEx"><span class="lab">Готовые примеры:</span></div>
+  </div>
+  <div class="card ansbox" id="cmpOut"></div>
+</section>
+
+<!-- СМЕШАННЫЕ -->
+<section class="panel" id="p-mix">
+  <div class="card">
+    <div class="stepl"><span class="num">1</span>Что нужно сделать?</div>
+    <div class="modebar" id="mixMode">
+      <button data-m="toMixed" class="on">Выделить целую часть<span>17/5 → 3 2/5</span></button>
+      <button data-m="toImproper">В неправильную дробь<span>3 2/5 → 17/5</span></button>
+      <button data-m="reduce">Сократить дробь<span>24/36 → 2/3</span></button>
+    </div>
+    <div class="stepl sub"><span class="num">2</span><span id="mixLab">Введите неправильную дробь</span></div>
+    <div class="expr"><div id="mixA"></div></div>
+    <div class="chips" id="mixEx"><span class="lab">Готовые примеры:</span></div>
+  </div>
+  <div class="card ansbox" id="mixOut"></div>
+</section>
+
+<!-- СТОЛБИК -->
+<section class="panel" id="p-col">
+  <div class="card">
+    <div class="stepl"><span class="num">1</span>Введите два числа</div>
+    <p class="lead">Целые или десятичные: 12,305 или 12.305 — можно и с запятой, и с точкой.</p>
+    <div class="expr cin">
+      <input class="num kb" id="colA" inputmode="decimal" autocomplete="off" aria-label="Первое число">
+      <div class="opsym" id="colSym">+</div>
+      <input class="num kb" id="colB" inputmode="decimal" autocomplete="off" aria-label="Второе число">
+    </div>
+    <div class="stepl sub"><span class="num">2</span>Выберите действие</div>
+    <div class="opbar" id="colOp">
+      <button data-op="+" class="on"><b>+</b><span>сложить</span></button>
+      <button data-op="−"><b>−</b><span>вычесть</span></button>
+      <button data-op="×"><b>×</b><span>умножить</span></button>
+      <button data-op="÷"><b>÷</b><span>разделить</span></button>
+    </div>
+    <div class="prec" id="precBox">Если не делится нацело, считать до <input type="number" id="colPrec" min="0" max="15" value="5"> знаков после запятой</div>
+    <div class="chips" id="colEx"><span class="lab">Готовые примеры:</span></div>
+  </div>
+  <div class="card ansbox" id="colOut"></div>
+</section>
+</main>
+<footer>Все вычисления точные (на целых числах BigInt), без ошибок округления.</footer>
+
+<div id="kb" aria-hidden="true">
+  <div class="kbg">
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+    <button data-k="frac" class="f">дробь /<br>вниз</button><button data-k="back" class="f">⌫<br>стереть</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+    <button data-k="mixed" class="f">целая<br>часть</button><button data-k="clear" class="f">очистить</button>
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+    <button data-k="neg" class="f">± минус</button><button data-k=",">,</button>
+    <button data-k="0" class="w2">0</button><button data-k="next" class="f w2">→ следующее поле</button><button data-k="hide" class="f">скрыть</button>
+  </div>
+</div>
+<script>
+'use strict';
+/* ===================== MATH-START ===================== */
+const MINUS='−';
+class MathErr extends Error{}
+const babs=x=>x<0n?-x:x;
+function gcd(a,b){a=babs(a);b=babs(b);while(b){const t=a%b;a=b;b=t}return a}
+function lcm(a,b){if(a===0n||b===0n)return 0n;return babs(a/gcd(a,b)*b)}
+const fmtI=x=>x<0n?MINUS+(-x).toString():x.toString();
+const pow10=k=>10n**BigInt(k);
+function plural(n,a,b,c){n=Math.abs(Number(n))%100;const m=n%10;if(n>10&&n<20)return c;if(m>1&&m<5)return b;if(m===1)return a;return c}
+
+class Fr{
+  constructor(n,d=1n){if(d===0n)throw new MathErr('Знаменатель не может быть нулём');if(d<0n){n=-n;d=-d}this.n=n;this.d=d}
+  reduce(){if(this.n===0n)return new Fr(0n,1n);const g=gcd(this.n,this.d);return new Fr(this.n/g,this.d/g)}
+  add(o){return new Fr(this.n*o.d+o.n*this.d,this.d*o.d).reduce()}
+  sub(o){return new Fr(this.n*o.d-o.n*this.d,this.d*o.d).reduce()}
+  mul(o){return new Fr(this.n*o.n,this.d*o.d).reduce()}
+  div(o){if(o.n===0n)throw new MathErr('На ноль делить нельзя');return new Fr(this.n*o.d,this.d*o.n).reduce()}
+  cmp(o){const x=this.n*o.d,y=o.n*this.d;return x<y?-1:x>y?1:0}
+}
+
+/* --- десятичная запись дроби: целая часть, цифры, начало периода --- */
+function decExpand(n,d,max=300){
+  const neg=n<0n;n=babs(n);
+  const ip=n/d;let r=n%d;const digs=[];const seen=new Map();let ps=-1;
+  while(r!==0n&&digs.length<max){
+    if(seen.has(r)){ps=seen.get(r);break}
+    seen.set(r,digs.length);r*=10n;digs.push(Number(r/d));r%=d;
+  }
+  if(r!==0n&&ps<0&&seen.has(r))ps=seen.get(r);
+  return {neg,ip,digs,ps,cut:r!==0n&&ps<0};
+}
+function decExpStr(e){
+  let s=(e.neg?MINUS:'')+e.ip.toString();
+  if(e.digs.length){
+    s+=',';
+    if(e.ps>=0)s+=e.digs.slice(0,e.ps).join('')+'('+e.digs.slice(e.ps).join('')+')';
+    else s+=e.digs.join('')+(e.cut?'…':'');
+  }
+  return s;
+}
+function roundStr(n,d,p){
+  const neg=n<0n;n=babs(n);
+  const q=(n*pow10(p)*2n+d)/(2n*d);
+  let s=q.toString();
+  if(p>0){s=s.padStart(p+1,'0');s=s.slice(0,-p)+','+s.slice(-p)}
+  return (neg&&q!==0n?MINUS:'')+s;
+}
+/* Десятичная запись для показа: точная, с периодом, или приближённая */
+function decInfo(fr){
+  const e=decExpand(fr.n,fr.d,300);
+  if(e.ps<0&&!e.cut)return {exact:true,text:decExpStr(e)};
+  const per=e.ps>=0?decExpStr(e):null;
+  return {exact:false,periodic:per,approx:roundStr(fr.n,fr.d,5),perLen:e.ps>=0?e.digs.length-e.ps:0};
+}
+function decText(fr){
+  const i=decInfo(fr);
+  if(i.exact)return i.text;
+  if(i.periodic&&i.periodic.length<=40)return i.periodic+' ≈ '+i.approx;
+  return '≈ '+i.approx;
+}
+
+/* --- разложение на множители, НОК, НОД с объяснением --- */
+function factor(x){
+  x=babs(x);if(x<2n||x>1000000000000n)return null;
+  let n=Number(x);const f=[];
+  for(let p=2;p*p<=n;p+=(p===2?1:2)){while(n%p===0){f.push(p);n/=p}}
+  if(n>1)f.push(n);return f;
+}
+const fs=f=>f.join('·');
+const fsEq=(x,f)=>f.length===1?`${x} — простое число`:`${x} = ${fs(f)}`;
+function lcmExplain(a,b){
+  const L=lcm(a,b);
+  if(L===a)return `${a} делится на ${b} без остатка, поэтому НОК(${a}; ${b}) = <b>${a}</b>.`;
+  if(L===b)return `${b} делится на ${a} без остатка, поэтому НОК(${a}; ${b}) = <b>${b}</b>.`;
+  const fa=factor(a),fb=factor(b);
+  if(fa&&fb){
+    const ca=new Map(),cb=new Map();
+    fa.forEach(p=>ca.set(p,(ca.get(p)||0)+1));fb.forEach(p=>cb.set(p,(cb.get(p)||0)+1));
+    const ps=[...new Set([...fa,...fb])].sort((x,y)=>x-y);const all=[];
+    ps.forEach(p=>{const k=Math.max(ca.get(p)||0,cb.get(p)||0);for(let i=0;i<k;i++)all.push(p)});
+    if(gcd(a,b)===1n)return `Числа ${a} и ${b} не имеют общих делителей (кроме 1), поэтому НОК — их произведение: ${a}·${b} = <b>${L}</b>.`;
+    return `Раскладываем на простые множители: ${fsEq(a,fa)}; ${fsEq(b,fb)}. Берём каждый множитель столько раз, сколько он встречается чаще всего: НОК = ${fs(all)} = <b>${L}</b>.`;
+  }
+  const g=gcd(a,b);
+  return `НОК(${a}; ${b}) = ${a}·${b} : НОД(${a}; ${b}) = ${a}·${b} : ${g} = <b>${L}</b>.`;
+}
+function gcdExplain(a,b){
+  a=babs(a);b=babs(b);const g=gcd(a,b);
+  if(a===1n||b===1n)return `НОД(${a}; ${b}) = 1.`;
+  if(a===b)return `Числа равны, НОД(${a}; ${b}) = <b>${a}</b>.`;
+  const fa=factor(a),fb=factor(b);
+  if(fa&&fb){
+    const cb=[...fb];const com=[];
+    fa.forEach(p=>{const i=cb.indexOf(p);if(i>=0){com.push(p);cb.splice(i,1)}});
+    const head=`Раскладываем на простые множители: ${fsEq(a,fa)}; ${fsEq(b,fb)}.`;
+    if(!com.length)return head+` Общих множителей нет, НОД(${a}; ${b}) = <b>1</b>.`;
+    return head+` Общие множители: ${fs(com)}, значит НОД(${a}; ${b}) = ${com.length>1?fs(com)+' = ':''}<b>${g}</b>.`;
+  }
+  let x=a>b?a:b,y=a>b?b:a;const lines=[];
+  while(y){lines.push(`${x} = ${y}·${x/y} + ${x%y}`);[x,y]=[y,x%y]}
+  return `Ищем НОД по алгоритму Евклида: ${lines.join('; ')}. НОД(${a}; ${b}) = <b>${g}</b>.`;
+}
+
+/* --- HTML-запись дробей --- */
+function frac(n,d,mult){return `<span class="fr">${mult?`<span class="dm">${mult}</span>`:''}<span class="nu">${n}</span><span class="de">${d}</span></span>`}
+function fH(fr,o={}){
+  const neg=fr.n<0n;
+  let body=(fr.d===1n&&!o.force)?babs(fr.n).toString():frac(babs(fr.n),fr.d,o.mult);
+  if(neg)body=MINUS+body;
+  return o.paren&&neg?`(${body})`:body;
+}
+function sfrac(nE,dE,neg){return (neg?MINUS:'')+frac(nE,dE)}
+function mixH(fr){
+  if(fr.d===1n)return fmtI(fr.n);
+  const neg=fr.n<0n,a=babs(fr.n),w=a/fr.d,r=a%fr.d;
+  const body=(w?`<span class="wh">${w}</span>`:'')+(r?frac(r,fr.d):'');
+  return (neg?MINUS:'')+body;
+}
+const par=x=>x<0n?`(${fmtI(x)})`:x.toString();
+
+/* --- разбор введённой дроби --- */
+function parseFrac(ws,ns,ds){
+  const cl=s=>(s||'').replace(/[−–]/g,'-').replace(/\s+/g,'');
+  ws=cl(ws);ns=cl(ns);ds=cl(ds);
+  if(!ws&&!ns&&!ds)return {empty:true};
+  const isInt=s=>/^-?\d+$/.test(s);
+  if(ws&&!isInt(ws))throw new MathErr('Целая часть должна быть целым числом');
+  if(!ns&&!ds&&ws){const W=BigInt(ws);return {fr:new Fr(W,1n),intOnly:true,mixed:false,neg:W<0n,w:babs(W),n:0n,d:1n}}
+  if(!ns)throw new MathErr('Введите числитель');
+  if(!isInt(ns))throw new MathErr('Числитель должен быть целым числом');
+  if(!ds){
+    if(ws)throw new MathErr('Введите знаменатель');
+    const N=BigInt(ns);return {fr:new Fr(N,1n),intOnly:true,mixed:false,neg:N<0n,w:0n,n:babs(N),d:1n};
+  }
+  if(!/^\d+$/.test(ds))throw new MathErr('Знаменатель должен быть натуральным числом (без минуса)');
+  const D=BigInt(ds);if(D===0n)throw new MathErr('Знаменатель не может быть нулём');
+  const N=BigInt(ns);
+  if(ws){
+    if(N<0n)throw new MathErr('В смешанном числе минус ставят перед целой частью');
+    const neg=ws.startsWith('-');const W=babs(BigInt(ws));const t=W*D+N;
+    return {fr:new Fr(neg?-t:t,D),mixed:true,neg,w:W,n:N,d:D};
+  }
+  return {fr:new Fr(N,D),mixed:false,neg:N<0n,w:0n,n:babs(N),d:D};
+}
+function opH(x,paren){
+  if(x.intOnly)return paren&&x.fr.n<0n?`(${fmtI(x.fr.n)})`:fmtI(x.fr.n);
+  let body=x.mixed?`<span class="wh">${x.w}</span>${frac(x.n,x.d)}`:frac(x.n,x.d);
+  if(x.neg)body=MINUS+body;
+  return paren&&x.neg?`(${body})`:body;
+}
+
+/* --- шаги для дробей --- */
+function improperStep(list){
+  const parts=list.filter(x=>x.mixed).map(x=>`<div class="m">${opH(x)} = ${sfrac(`${x.w}·${x.d} + ${x.n}`,x.d,x.neg)} = ${fH(x.fr,{force:true})}</div>`);
+  if(!parts.length)return null;
+  return {t:'Переводим смешанные числа в неправильные дроби',h:`<p>Целую часть умножаем на знаменатель и прибавляем числитель. Знаменатель не меняется.</p>${parts.join('')}`};
+}
+function commonDen(steps,a,b){
+  const d1=a.d,d2=b.d;
+  if(d1===d2){
+    steps.push({t:'Знаменатели одинаковые',h:`<p>У обеих дробей знаменатель ${d1}, приводить к общему знаменателю не нужно.</p>`});
+    return {L:d1,N1:a.n,N2:b.n};
+  }
+  const L=lcm(d1,d2),k1=L/d1,k2=L/d2,N1=a.n*k1,N2=b.n*k2;
+  steps.push({t:'Находим общий знаменатель (НОК)',h:`<p>Наименьший общий знаменатель — это НОК знаменателей ${d1} и ${d2}.</p><p>${lcmExplain(d1,d2)}</p>`});
+  steps.push({t:'Находим дополнительные множители',h:`<p>Делим общий знаменатель на знаменатель каждой дроби:</p><div class="m">${L} : ${d1} = <b>${k1}</b> — для первой дроби</div><div class="m">${L} : ${d2} = <b>${k2}</b> — для второй дроби</div><div class="m">${fH(a,{force:true,mult:k1})} &nbsp;и&nbsp; ${fH(b,{force:true,mult:k2})}</div>`});
+  steps.push({t:'Приводим к общему знаменателю',h:`<p>Умножаем числитель и знаменатель каждой дроби на её дополнительный множитель:</p><div class="m">${fH(a,{force:true})} = ${sfrac(`${babs(a.n)}·${k1}`,`${d1}·${k1}`,a.n<0n)} = ${fH(new Fr(N1,L),{force:true})}</div><div class="m">${fH(b,{force:true})} = ${sfrac(`${babs(b.n)}·${k2}`,`${d2}·${k2}`,b.n<0n)} = ${fH(new Fr(N2,L),{force:true})}</div>`});
+  return {L,N1,N2};
+}
+function finishSteps(steps,n,d){
+  if(n===0n){steps.push({t:'Результат',h:'<p>Числитель равен 0, значит результат равен 0.</p>'});return new Fr(0n,1n)}
+  const g=gcd(n,d);let r=new Fr(n,d);
+  if(g>1n){
+    r=new Fr(n/g,d/g);
+    steps.push({t:'Сокращаем дробь',h:`<p>${gcdExplain(n,d)}</p><p>Делим числитель и знаменатель на ${g}:</p><div class="m">${fH(new Fr(n,d),{force:true})} = ${sfrac(`${babs(n)} : ${g}`,`${d} : ${g}`,n<0n)} = ${fH(r,{force:true})}</div>`});
+  }else if(d!==1n){
+    steps.push({t:'Проверяем, можно ли сократить',h:`<p>${gcdExplain(n,d)}</p><p>Дробь ${fH(r)} несократимая.</p>`});
+  }
+  if(r.d===1n){
+    steps.push({t:'Получилось целое число',h:`<p>Знаменатель равен 1, значит ответ — целое число: <b>${fmtI(r.n)}</b>.</p>`});
+  }else if(babs(r.n)>r.d){
+    const a=babs(r.n),q=a/r.d,m=a%r.d;
+    steps.push({t:'Выделяем целую часть',h:`<p>Дробь неправильная (числитель больше знаменателя). Делим числитель на знаменатель с остатком:</p><div class="m">${a} : ${r.d} = ${q} (ост. ${m})</div><p>Неполное частное ${q} — целая часть, остаток ${m} — числитель, знаменатель остаётся ${r.d}:</p><div class="m">${fH(r)} = ${mixH(r)}</div>`});
+  }
+  return r;
+}
+function solveOps(A,B,op){
+  const steps=[];const s1=improperStep([A,B]);if(s1)steps.push(s1);
+  let a=A.fr,b=B.fr,r;
+  if(op==='+'||op==='−'){
+    const {L,N1,N2}=commonDen(steps,a,b);
+    const R=op==='+'?N1+N2:N1-N2;
+    steps.push({t:op==='+'?'Складываем числители':'Вычитаем числители',h:`<p>${op==='+'?'Складываем':'Вычитаем'} числители, знаменатель ${L} оставляем без изменений:</p><div class="m">${fH(new Fr(N1,L),{force:true})} ${op} ${fH(new Fr(N2,L),{force:true,paren:true})} = ${frac(`${fmtI(N1)} ${op} ${par(N2)}`,L)} = ${fH(new Fr(R,L),{force:true})}</div>`});
+    r=finishSteps(steps,R,L);
+  }else{
+    if(op==='÷'){
+      if(b.n===0n)throw new MathErr('На ноль делить нельзя');
+      const rb=new Fr(b.d,b.n);
+      steps.push({t:'Заменяем деление умножением',h:`<p>Чтобы разделить на дробь, умножаем на обратную ей дробь: вторую дробь «переворачиваем» — числитель и знаменатель меняются местами.</p><div class="m">${fH(a,{force:true})} ÷ ${fH(b,{force:true,paren:true})} = ${fH(a,{force:true})} × ${fH(rb,{force:true,paren:true})}</div>`});
+      b=rb;
+    }
+    const P=a.n*b.n,Q=a.d*b.d;
+    let sg='';
+    if(a.n<0n&&b.n<0n)sg='<p>Обе дроби отрицательные: минус на минус даёт плюс.</p>';
+    else if((a.n<0n)!==(b.n<0n)&&P!==0n)sg='<p>Знаки множителей разные — результат отрицательный.</p>';
+    steps.push({t:'Перемножаем',h:`<p>Числитель умножаем на числитель, знаменатель — на знаменатель:</p><div class="m">${fH(a,{force:true})} × ${fH(b,{force:true,paren:true})} = ${sfrac(`${babs(a.n)}·${babs(b.n)}`,`${a.d}·${b.d}`,P<0n)} = ${fH(new Fr(P,Q),{force:true})}</div>${sg}`});
+    r=finishSteps(steps,P,Q);
+  }
+  return {r,steps};
+}
+function solveCmp(A,B){
+  const steps=[];const s1=improperStep([A,B]);if(s1)steps.push(s1);
+  const a=A.fr,b=B.fr;const c=a.cmp(b);const sign=c<0?'<':c>0?'>':'=';
+  const {L,N1,N2}=commonDen(steps,a,b);
+  let extra='';
+  if(a.n<0n&&b.n<0n)extra=' У отрицательных дробей с одинаковым знаменателем больше та, у которой числитель ближе к нулю (например, −2 > −5).';
+  else if((a.n<0n)!==(b.n<0n))extra=' Кроме того, любое положительное число больше любого отрицательного.';
+  steps.push({t:'Сравниваем числители',h:`<p>Знаменатели одинаковые, поэтому больше та дробь, у которой больше числитель.${extra}</p><div class="m">${fmtI(N1)} ${sign} ${fmtI(N2)}, значит ${fH(new Fr(N1,L),{force:true})} ${sign} ${fH(new Fr(N2,L),{force:true})}</div><div class="m">Ответ: ${opH(A)} ${sign} ${opH(B)}</div>`});
+  steps.push({t:'Проверка десятичными дробями',h:`<div class="m">${opH(A)} = ${decText(a)}</div><div class="m">${opH(B)} = ${decText(b)}</div>`});
+  return {sign,steps,c};
+}
+
+/* ===================== СТОЛБИК ===================== */
+function Grid(){this.cells=[];this.lines=[];this.nc=0;this.nr=0}
+Grid.prototype.put=function(r,c,ch,o={}){this.cells.push({r,c,ch:String(ch),cls:o.cls||'',st:o.st||0});if(c+1>this.nc)this.nc=c+1;if(r+1>this.nr)this.nr=r+1};
+Grid.prototype.comma=function(r,c,st){this.put(r,c,',',{cls:'cmk',st})};
+Grid.prototype.h=function(r,c1,c2,st){this.lines.push({k:'h',r,c1,c2,st:st||0})};
+Grid.prototype.v=function(r1,r2,c,st){this.lines.push({k:'v',r1,r2,c,st:st||0})};
+/* прочитать строку из грида (для проверки) */
+Grid.prototype.row=function(r,maxSt=Infinity){
+  const cs=this.cells.filter(x=>x.r===r&&x.st<=maxSt&&!['small','dot','sgd','sgu'].includes(x.cls)).sort((x,y)=>x.c-y.c||(x.cls==='cmk')-(y.cls==='cmk'));
+  return cs.map(x=>x.ch).join('');
+};
+function renderGrid(g,cur=Infinity){
+  const live=cur!==Infinity;
+  let h=`<div class="nb" style="grid-template-columns:repeat(${g.nc+1},var(--cw));grid-template-rows:repeat(${g.nr},var(--cw))">`;
+  for(const l of g.lines){
+    if(l.st>cur)continue;const hi=live&&l.st===cur?' hi':'';
+    if(l.k==='h')h+=`<div class="hl${hi}" style="grid-row:${l.r+1};grid-column:${l.c1+1}/${l.c2+2}"></div>`;
+    else h+=`<div class="vl" style="grid-row:${l.r1+1}/${l.r2+2};grid-column:${l.c+1}"></div>`;
+  }
+  for(const c of g.cells){
+    if(c.st>cur)continue;
+    h+=`<div class="c ${c.cls}${live&&c.st===cur?' hi':''}" style="grid-area:${c.r+1}/${c.c+1}">${c.ch}</div>`;
+  }
+  return h+'</div>';
+}
+const RI=['единицы','десятки','сотни','тысячи','десятки тысяч','сотни тысяч','миллионы','десятки миллионов','сотни миллионов','миллиарды'];
+const RF=['десятые','сотые','тысячные','десятитысячные','стотысячные','миллионные','десятимиллионные','стомиллионные','миллиардные'];
+function rankName(k){return k>=0?(RI[k]||`разряд 10^${k}`):(RF[-k-1]||`${-k}-й знак после запятой`)}
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+
+function parseDec(s){
+  const raw=(s||'').trim();
+  s=raw.replace(/[−–]/g,'-').replace(/\s+/g,'').replace(',','.');
+  if(!s)throw new MathErr('Введите оба числа');
+  const m=/^([+-]?)(\d*)(?:\.(\d*))?$/.exec(s);
+  if(!m||(!m[2]&&!m[3]))throw new MathErr(`Не получается прочитать число «${raw}». Пишите, например: 12,305`);
+  const int=m[2].replace(/^0+(?=\d)/,'')||'0',fr=m[3]||'';
+  return {neg:m[1]==='-'&&/[1-9]/.test(int+fr),int,frac:fr,v:BigInt(int+fr),sc:fr.length};
+}
+const decIn=p=>(p.neg?MINUS:'')+p.int+(p.frac?','+p.frac:'');
+function decStr(v,sc,neg){
+  let s=v.toString();
+  if(sc>0){s=s.padStart(sc+1,'0');const i=s.slice(0,-sc),f=s.slice(-sc).replace(/0+$/,'');s=f?i+','+f:i}
+  return (neg&&v!==0n?MINUS:'')+s;
+}
+function cmpMag(A,B){const S=Math.max(A.sc,B.sc);const x=A.v*pow10(S-A.sc),y=B.v*pow10(S-B.sc);return x<y?-1:x>y?1:0}
+
+function alignedRows(g,nums,IL,FL,col,rows){
+  nums.forEach((x,k)=>{
+    const r=rows[k];
+    for(let i=0;i<x.int.length;i++)g.put(r,col(IL-x.int.length+i),x.int[i]);
+    for(let j=0;j<FL;j++)g.put(r,col(IL+j),j<x.frac.length?x.frac[j]:'0',{cls:j<x.frac.length?'':'pad'});
+    if(FL)g.comma(r,col(IL-1),0);
+  });
+}
+function digitAt(x,p,IL){ // p — позиция в выровненной записи
+  const k=p-(IL-x.int.length);
+  if(k<0)return 0;
+  if(k<x.int.length)return +x.int[k];
+  const j=p-IL;return j<x.frac.length?+x.frac[j]:0;
+}
+function colAdd(x,y,sign,intro){
+  const IL=Math.max(x.int.length,y.int.length),FL=Math.max(x.frac.length,y.frac.length),N=IL+FL;
+  const col=p=>2+p;const g=new Grid();const steps=[];
+  const padNote=(x.frac.length!==y.frac.length)?' Недостающие разряды после запятой дополняем нулями (серые цифры).':'';
+  steps.push({t:'Записываем в столбик',h:`${intro}<p>Пишем числа друг под другом так, чтобы ${FL?'запятая была под запятой, а ':''}разряд был под разрядом.${padNote} Складываем справа налево, начиная с младшего разряда.</p>`});
+  alignedRows(g,[x,y],IL,FL,col,[1,2]);g.put(1,0,'+',{cls:'sgd'});g.h(2,1,col(N-1));
+  let carry=0;const res=[];
+  for(let p=N-1;p>=0;p--){
+    const a=digitAt(x,p,IL),b=digitAt(y,p,IL),s=a+b+carry,st=steps.length,k=IL-1-p;
+    let t=`<p><b>${cap(rankName(k))}:</b> ${a} + ${b}${carry?' + 1 (перенос)':''} = ${s}. `;
+    if(s>=10&&p>0){t+=`Пишем ${s%10}, а 1 переносим в следующий разряд (${rankName(k+1)}) — она записана мелко сверху.</p>`;g.put(0,col(p-1),'1',{cls:'small',st})}
+    else if(s>=10){t+=`Разряды закончились, поэтому пишем ${s} целиком.</p>`;g.put(3,col(p-1),'1',{st})}
+    else t+=`Пишем ${s}.</p>`;
+    g.put(3,col(p),s%10,{st});res.unshift(s%10);
+    carry=s>=10?1:0;steps.push({t:'Складываем '+rankName(k),h:t});
+  }
+  if(carry)res.unshift(1);
+  if(FL){g.comma(3,col(IL-1),steps.length);steps.push({t:'Ставим запятую',h:'<p>В сумме запятую ставим под запятыми слагаемых.</p>'})}
+  const v=BigInt(res.join(''));const ans=decStr(v,FL,!!sign);
+  const raw=decStr(v,0,false);
+  steps.push({t:'Ответ',h:`<p>${FL&&/0$/.test(res.join(''))?'Нули в конце дробной части можно отбросить. ':''}Ответ: <b>${ans}</b></p>`});
+  return {g,steps,ans,v,sc:FL};
+}
+function colSub(x,y,sign,intro){ // x >= y
+  const IL=Math.max(x.int.length,y.int.length),FL=Math.max(x.frac.length,y.frac.length),N=IL+FL;
+  const col=p=>2+p;const g=new Grid();const steps=[];
+  const padNote=(x.frac.length!==y.frac.length)?' Недостающие разряды после запятой дополняем нулями (серые цифры).':'';
+  steps.push({t:'Записываем в столбик',h:`${intro}<p>Пишем уменьшаемое сверху, вычитаемое снизу, ${FL?'запятая под запятой, ':''}разряд под разрядом.${padNote} Вычитаем справа налево. Если цифры сверху не хватает, занимаем 1 у соседнего слева разряда и ставим над ним точку.</p>`});
+  alignedRows(g,[x,y],IL,FL,col,[1,2]);g.put(1,0,'−',{cls:'sgd'});g.h(2,1,col(N-1));
+  let borrow=0;const res=[];
+  for(let p=N-1;p>=0;p--){
+    const a=digitAt(x,p,IL),b=digitAt(y,p,IL),st=steps.length,k=IL-1-p;
+    let cur=a-borrow,t=`<p><b>${cap(rankName(k))}:</b> `;
+    if(borrow)t+=a===0?`здесь 0, а мы уже заняли у этого разряда 1 — значит, занимаем дальше. `:`здесь было ${a}, но 1 мы отдали соседнему разряду справа — осталось ${a-1}. `;
+    let nb=0;
+    if(cur<b){
+      nb=1;cur+=10;g.put(0,col(p-1),'•',{cls:'dot',st});
+      t+=(borrow&&a===0)?`Занимаем 1 у следующего разряда (точка): 10 − 1 = 9, `:`${a-borrow} меньше ${b}, занимаем 1 у соседнего разряда (ставим точку): получается ${cur}, `;
+      t+=`${cur} − ${b} = ${cur-b}.`;
+    }else t+=`${cur} − ${b} = ${cur-b}.`;
+    res.unshift(cur-b);borrow=nb;
+    // незначащие нули слева не пишем
+    steps.push({t:'Вычитаем '+rankName(k),h:t+'</p>',p,st,d:cur-b});
+  }
+  let firstNZ=res.findIndex(d=>d!==0);if(firstNZ<0||firstNZ>IL-1)firstNZ=IL-1;
+  steps.forEach(s=>{if(s.p===undefined)return;if(s.p>=firstNZ)g.put(3,col(s.p),s.d,{st:s.st});else s.h=s.h.replace('</p>',' Это незначащий ноль слева — его не пишем.</p>')});
+  if(FL){g.comma(3,col(IL-1),steps.length);steps.push({t:'Ставим запятую',h:'<p>В разности запятую ставим под запятыми.</p>'})}
+  const v=BigInt(res.join('')||'0');const ans=decStr(v,FL,!!sign);
+  steps.push({t:'Ответ',h:`<p>${FL&&/0$/.test(res.join(''))&&v!==0n?'Нули в конце дробной части можно отбросить. ':''}Ответ: <b>${ans}</b></p>`});
+  return {g,steps,ans,v,sc:FL};
+}
+function colMul(x,y,sign,intro){
+  let top=x,bot=y,swapped=false;
+  if(bot.v.toString().length>top.v.toString().length){top=y;bot=x;swapped=true}
+  const ts=top.int+top.frac,bs=bot.int+bot.frac,tv=top.v,bv=bot.v;
+  const P=tv*bv,sc=top.frac.length+bot.frac.length;
+  let ps=P.toString();const padCount=Math.max(0,sc+1-ps.length);ps='0'.repeat(padCount)+ps;
+  const parts=[];
+  for(let j=0;j<bs.length;j++){const e=+bs[bs.length-1-j];if(e)parts.push({j,e,pp:(tv*BigInt(e)).toString()})}
+  let W=Math.max(ts.length,bs.length,ps.length);parts.forEach(q=>W=Math.max(W,q.pp.length+q.j));
+  W+=1;const g=new Grid();const steps=[];const last=W;
+  steps.push({t:'Записываем в столбик',h:`${intro}<p>${swapped?'Сверху удобнее записать число, в котором больше цифр. ':''}При умножении в столбик числа выравниваем по правому краю (не по запятой!) и сначала умножаем, не обращая внимания на запятые: ${tv} × ${bv}.</p>`});
+  const putStr=(r,end,s,o)=>{for(let i=0;i<s.length;i++)g.put(r,end-s.length+1+i,s[i],o)};
+  const single=parts.length===1&&parts[0].j===0;
+  putStr(1,last,ts);putStr(2,last,bs);
+  if(top.frac)g.comma(1,last-top.frac.length,0);if(bot.frac)g.comma(2,last-bot.frac.length,0);
+  g.put(1,last-Math.max(ts.length,bs.length),'×',{cls:'sgd'});
+  g.h(2,last-Math.max(ts.length,bs.length)+1,last);
+  let row=3,prodRow;
+  parts.forEach((q,idx)=>{
+    const st=steps.length,end=last-q.j;
+    putStr(row,end,q.pp,{st});
+    if(parts.length===1){ // переносы
+      let c=0;for(let i=ts.length-1;i>=0;i--){const v=+ts[i]*q.e+c;c=Math.floor(v/10);if(c&&i>0)g.put(0,last-(ts.length-1-i)-1,c,{cls:'small',st})}
+    }
+    const pos=bs.length-1-q.j;const rk=rankName(q.j);
+    steps.push({t:parts.length>1?`Неполное произведение №${idx+1}`:'Умножаем',h:`<p>Умножаем ${tv} на цифру ${q.e} (${rk} второго множителя): ${tv} · ${q.e} = <b>${q.pp}</b>.${q.j?` Записываем со сдвигом на ${q.j} ${plural(q.j,'разряд','разряда','разрядов')} влево — последняя цифра стоит под цифрой ${q.e}.`:' Записываем, начиная с правого края.'}${parts.length===1&&q.pp.length>1&&tv>9n?' Переносы в следующий разряд записаны мелко сверху.':''}</p>`});
+    if(idx===0&&pos>=0){}
+    row++;
+  });
+  if(!parts.length){putStr(row,last,'0',{st:steps.length});steps.push({t:'Умножаем',h:'<p>Один из множителей равен нулю, значит произведение равно 0.</p>'});prodRow=row;row++}
+  else if(single){prodRow=3}
+  else{
+    const st=steps.length;
+    if(parts.length>1)g.put(3,last-Math.max(...parts.map(q=>q.pp.length+q.j)),'+',{cls:'sgd',st});
+    g.h(row-1,last-ps.length+padCount+1,last,st);
+    const real=ps.slice(padCount);putStr(row,last,real,{st});prodRow=row;
+    steps.push({t:'Складываем неполные произведения',h:`<p>${parts.length>1?'Складываем неполные произведения столбиком (пустые клетки справа считаем нулями)':'Пустые разряды справа заполняем нулями'}: получается <b>${P}</b>.</p>`});
+    row++;
+  }
+  if(sc>0){
+    const st=steps.length;
+    for(let i=0;i<padCount;i++)g.put(prodRow,last-ps.length+1+i,'0',{cls:'pad',st});
+    g.comma(prodRow,last-sc,st);
+    steps.push({t:'Ставим запятую',h:`<p>После запятой в первом множителе ${top.frac.length} ${plural(top.frac.length,'знак','знака','знаков')}, во втором — ${bot.frac.length}. Всего ${sc} — значит, в произведении отделяем запятой ${sc} ${plural(sc,'цифру','цифры','цифр')} справа.${padCount?` Цифр не хватает, поэтому слева дописываем ${padCount} ${plural(padCount,'ноль','нуля','нулей')} (серые).`:''}</p>`});
+  }
+  const ans=decStr(P,sc,!!sign);
+  steps.push({t:'Ответ',h:`<p>${sc&&/0$/.test(P.toString())&&P!==0n?'Нули в конце дробной части отбрасываем. ':''}Ответ: <b>${ans}</b></p>`});
+  return {g,steps,ans,v:P,sc};
+}
+function colDiv(X,Y,prec,sign,intro,intOnly){
+  if(Y.v===0n)throw new MathErr('На ноль делить нельзя');
+  const steps=[];const shift=Y.frac.length;
+  let dv,ds;if(X.frac.length>=shift){dv=X.v;ds=X.frac.length-shift}else{dv=X.v*pow10(shift-X.frac.length);ds=0}
+  const D=Y.v;
+  let s=dv.toString();if(s.length<ds+1)s=s.padStart(ds+1,'0');
+  const intLen=s.length-ds;const digs=[...s].map(Number);const origLen=digs.length;
+  const newX=s.slice(0,intLen)+(ds?','+s.slice(intLen):'');
+  let introT=intro;
+  if(shift>0){
+    introT+=`<p>Делитель ${decIn(Y)} — десятичная дробь. Переносим запятую в делителе и в делимом на ${shift} ${plural(shift,'знак','знака','знаков')} вправо (то есть умножаем оба числа на ${pow10(shift)}). Частное от этого не меняется, а делитель становится целым:</p><div class="m">${decIn(X)} : ${decIn(Y)} = ${newX} : ${D}</div>`;
+    if(X.frac.length<shift)introT+=`<p>В делимом не хватает знаков после запятой — дописываем нули.</p>`;
+  }
+  introT+=`<p>Записываем делимое ${newX} слева, делитель ${D} справа «уголком». Делим по разрядам слева направо.</p>`;
+  steps.push({t:'Записываем уголком',h:introT});
+  // моделируем деление
+  const ev=[];let r=0n,started=false;
+  for(let i=0;;i++){
+    if(i>=intLen&&i-intLen+1>prec)break;
+    if(i>=origLen){if(r===0n)break;digs.push(0)}
+    r=r*10n+BigInt(digs[i]);
+    if(!started){if(r>=D||i===intLen-1)started=true;else continue}
+    const q=r/D,rem=r-q*D;ev.push({i,r,q,rem,ext:i>=origLen});r=rem;
+    if(i>=intLen-1&&i>=origLen-1&&r===0n)break;
+  }
+  const L=digs.length,C=i=>1+i,colR=1+L;const g=new Grid();
+  const stOf=i=>{const k=ev.findIndex(e=>e.i===i);return k<0?0:k+1};
+  for(let i=0;i<L;i++)g.put(0,C(i),digs[i],{cls:i>=origLen?'pad':'',st:i>=origLen?stOf(i):0});
+  const hasFrac=ev.some(e=>e.i>=intLen);
+  if(L>intLen)g.comma(0,C(intLen-1),origLen>intLen?0:stOf(intLen));
+  const Ds=D.toString();for(let j=0;j<Ds.length;j++)g.put(0,colR+j,Ds[j]);
+  g.v(0,1,colR);g.h(0,colR,colR+Math.max(Ds.length,ev.length)-1);
+  let row=1,rem=null;const remRows=[];
+  ev.forEach((e,k)=>{
+    const st=k+1;let t='';
+    if(k===0){
+      t=e.q>0n?`<p>Первое неполное делимое — <b>${e.r}</b>: берём столько первых цифр делимого, чтобы получилось число не меньше делителя ${D}.</p>`
+             :`<p>Целая часть делимого (${e.r}) меньше делителя ${D}, поэтому в частном пишем 0 целых.</p>`;
+    }else{
+      if(rem)rem.cells.push({c:C(e.i),ch:String(digs[e.i]),st});
+      t=e.ext?`<p>Цифры делимого закончились, а остаток не равен 0. Приписываем 0 (после запятой можно дописывать нули) и получаем <b>${e.r}</b>.</p>`
+             :`<p>Сносим следующую цифру ${digs[e.i]}${e.i===intLen?' (первую после запятой)':''} — получаем <b>${e.r}</b>.</p>`;
+    }
+    g.put(1,colR+k,String(e.q),{st});
+    if(e.i===intLen-1&&hasFrac){g.comma(1,colR+k,st);t+=`<p>Целая часть делимого на этом заканчивается — после этой цифры в частном ставим запятую.</p>`}
+    if(e.q>0n){
+      const P=(e.q*D).toString();const pr=row;
+      for(let j=0;j<P.length;j++)g.put(pr,C(e.i)-P.length+1+j,P[j],{st});
+      g.put(pr,C(e.i)-P.length,'−',{cls:'sgu',st});
+      const w=Math.max(P.length,e.r.toString().length);g.h(pr,C(e.i)-w+1,C(e.i),st);
+      rem={row:pr+1,cells:[]};remRows.push(rem);row=pr+2;
+      const R=e.rem.toString();for(let j=0;j<R.length;j++)rem.cells.push({c:C(e.i)-R.length+1+j,ch:R[j],st});
+      const nxt=e.q<9n?`, а ${D} · ${e.q+1n} = ${D*(e.q+1n)} уже больше ${e.r}`:'';
+      t+=`<p>${e.r} : ${D} — подбираем цифру частного: ${D} · ${e.q} = ${P}${nxt}. Пишем в частное <b>${e.q}</b>. Вычитаем: ${e.r} − ${P} = <b>${e.rem}</b>${e.rem>=D?'':' (остаток меньше делителя — верно)'}.</p>`;
+    }else if(k>0){
+      t+=`<p>${e.r} меньше ${D}, поэтому в частное пишем <b>0</b>.</p>`;
+    }
+    steps.push({t:`Цифра частного: ${e.q}`,h:t});
+  });
+  remRows.forEach(rr=>{
+    rr.cells.sort((a,b)=>a.c-b.c);
+    while(rr.cells.length>1&&rr.cells[0].ch==='0')rr.cells.shift();
+    rr.cells.forEach(c=>g.put(rr.row,c.c,c.ch,{st:c.st}));
+  });
+  const finalR=ev.length?ev[ev.length-1].rem:0n;
+  const qDigits=ev.map(e=>e.q.toString()).join('');const qsc=ev.filter(e=>e.i>=intLen).length;
+  const qv=BigInt(qDigits||'0');
+  const truncStr=decStr(qv,qsc,false).replace(/^/,'');
+  // точное значение
+  const num=X.v*pow10(Y.sc),den=Y.v*pow10(X.sc);
+  const exactFr=new Fr(num,den).reduce();
+  let ans,ansH;
+  if(intOnly){
+    ans=(sign||'')+qv.toString();
+    ansH=finalR===0n?`<p>Остаток 0 — деление выполнено нацело. Ответ: <b>${ans}</b></p>`:`<p>Цифры делимого закончились. Неполное частное <b>${qv}</b>, остаток <b>${finalR}</b>.</p><div class="m">${decIn(X)} : ${decIn(Y)} = ${qv} (ост. ${finalR})</div><p>Проверка: ${D} · ${qv} + ${finalR} = ${D*qv+finalR}.</p>`;
+  }else if(finalR===0n){
+    ans=decStr(qv,qsc,!!sign);
+    ansH=`<p>Остаток равен 0 — деление закончено. Ответ: <b>${ans}</b></p>`;
+  }else{
+    const e=decExpand(exactFr.n,exactFr.d,300);
+    const rounded=roundStr(sign?-exactFr.n:exactFr.n,exactFr.d,prec);
+    ans='≈ '+rounded;
+    ansH=`<p>Мы посчитали ${prec} ${plural(prec,'знак','знака','знаков')} после запятой, а остаток всё ещё не 0.</p>`;
+    if(e.ps>=0){
+      const per=e.digs.slice(e.ps).join('');
+      const pstr=decExpStr({...e,neg:!!sign});
+      if(per.length<=60)ansH+=`<p>Деление бесконечное: цифры ${per} повторяются снова и снова — это <b>период</b>. Его записывают в скобках:</p><div class="m">${decIn(X)} : ${decIn(Y)} = <b>${pstr}</b></div>`;
+      else ansH+=`<p>Деление бесконечное, период очень длинный (${per.length} ${plural(per.length,'цифра','цифры','цифр')}).</p>`;
+    }else if(!e.cut){
+      ansH+=`<p>Точное значение: ${decExpStr({...e,neg:!!sign})}.</p>`;
+    }
+    ansH+=`<p>Округляем до ${prec} ${plural(prec,'знака','знаков','знаков')} после запятой: <b>${ans}</b></p>`;
+  }
+  if(!intOnly&&X.sc===0&&Y.sc===0&&finalR!==0n&&X.v>=Y.v){
+    ansH+=`<p class="hint">Если нужно разделить с остатком: ${X.v} : ${Y.v} = ${X.v/Y.v} (ост. ${X.v%Y.v}).</p>`;
+  }
+  steps.push({t:'Ответ',h:ansH});
+  return {g,steps,ans,exactFr,trunc:truncStr,finalR,qv};
+}
+function solveColumn(as,op,bs,prec){
+  const A=parseDec(as),B=parseDec(bs);
+  const m=p=>({...p,neg:false});
+  const a=decIn(A),b=decIn(B);
+  const note=t=>t?`<p class="hint">${t}</p>`:'';
+  if(op==='+'||op==='−'){
+    const sa=A.neg,sb=op==='+'?B.neg:!B.neg;let t='';
+    if(op==='−'&&B.neg)t=`Вычесть отрицательное число — то же, что прибавить положительное: ${a} − (${b}) = ${a} + ${decIn(m(B))}. `;
+    if(sa===sb){
+      if(sa)t+=`Оба числа отрицательные: складываем их модули и ставим минус.`;
+      const r=colAdd(m(A),m(B),sa?MINUS:'',note(t));r.signed=sa;return r;
+    }
+    const c=cmpMag(A,B);
+    if(op==='−'&&!sa&&!B.neg&&c<0)t+=`Из меньшего числа вычитаем большее: считаем ${decIn(m(B))} − ${decIn(m(A))} и ставим в ответе минус.`;
+    else t+=`Числа с разными знаками: из большего модуля вычитаем меньший, а в ответе ставим знак числа с большим модулем.`;
+    if(!sa&&!B.neg&&op==='−'&&c>=0)t='';
+    if(c>=0){const r=colSub(m(A),m(B),sa&&c!==0?MINUS:'',note(t));return r}
+    return colSub(m(B),m(A),sb?MINUS:'',note(t));
+  }
+  const neg=A.neg!==B.neg;let t='';
+  if(A.neg&&B.neg)t='Оба числа отрицательные — минус на минус даёт плюс. Считаем с модулями.';
+  else if(neg)t='Знаки у чисел разные — в ответе будет минус. Считаем с модулями.';
+  if(op==='×'){const r=colMul(m(A),m(B),neg&&A.v&&B.v?MINUS:'',note(t));return r}
+  return colDiv(m(A),m(B),prec,neg&&A.v?MINUS:'',note(t),false);
+}
+/* ===================== MATH-END ===================== */
+
+/* ===================== ИНТЕРФЕЙС ===================== */
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+/* тема */
+(function(){
+  const saved=store.get('fr-theme');
+  const dark=saved?saved==='dark':(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+  const apply=d=>{document.documentElement.dataset.theme=d?'dark':'light';$('#themeBtn').textContent=d?'☀':'☾'};
+  apply(dark);
+  $('#themeBtn').onclick=()=>{const d=document.documentElement.dataset.theme!=='dark';apply(d);store.set('fr-theme',d?'dark':'light')};
+})();
+
+/* вкладки */
+$$('.tab').forEach(b=>b.onclick=()=>{
+  $$('.tab').forEach(x=>x.setAttribute('aria-selected',x===b));
+  $$('.panel').forEach(p=>p.classList.toggle('active',p.id==='p-'+b.dataset.tab));
+  store.set('fr-tab',b.dataset.tab);
+});
+{const t=store.get('fr-tab');const b=t&&$(`.tab[data-tab="${t}"]`);if(b)b.click()}
+
+/* поле ввода дроби: [целая] числитель / знаменатель */
+function FracInput(host,onChange){
+  host.innerHTML=`<div class="fin"><input class="kb w" placeholder="целая" aria-label="Целая часть" inputmode="decimal" autocomplete="off"><div class="nd"><input class="kb n" aria-label="Числитель" inputmode="decimal" autocomplete="off"><span class="bar"></span><input class="kb d" aria-label="Знаменатель" inputmode="numeric" autocomplete="off"></div></div>`;
+  const fin=host.querySelector('.fin'),w=fin.querySelector('.w'),n=fin.querySelector('.n'),d=fin.querySelector('.d');
+  const self={w,n,d,whole:true};
+  [w,n,d].forEach(el=>el.fin=self);
+  const fit=()=>[w,n,d].forEach(el=>el.style.width=(Math.max(el===w&&!w.value?2.4:1.6,el.value.length)*0.66+1.1)+'em');
+  const fire=()=>{fit();onChange&&onChange()};
+  self.showWhole=on=>{self.whole=on;fin.classList.toggle('nowhole',!on);if(!on)w.value='';fit()};
+  self.get=()=>parseFrac(self.whole?w.value:'',n.value,d.value);
+  self.set=(W,N,D)=>{w.value=self.whole?(W||''):'';n.value=N||'';d.value=D||'';fire()};
+  self.clear=()=>self.set('','','');
+  self.markBad=k=>{[w,n,d].forEach(x=>x.classList.remove('bad'));if(k)({w,n,d})[k].classList.add('bad')};
+  const signDigits=v=>{v=v.replace(/[−–]/g,'-');return (v.trim().startsWith('-')?'-':'')+v.replace(/\D/g,'')};
+  n.addEventListener('input',()=>{
+    const v=n.value.replace(/[−–]/g,'-');
+    const mm=/^\s*(-?\d+)\s+(\d+)\s*\/\s*(\d*)\s*$/.exec(v);
+    if(mm&&self.whole){w.value=mm[1];n.value=mm[2];d.value=mm[3];d.focus();return fire()}
+    if(v.includes('/')){const [l,r]=v.split('/');n.value=signDigits(l);const rr=(r||'').replace(/\D/g,'');if(rr)d.value=rr;d.focus();try{d.select()}catch(e){}return fire()}
+    n.value=signDigits(v);fire();
+  });
+  w.addEventListener('input',()=>{const v=w.value;if(/[\s\/]/.test(v)){w.value=signDigits(v.split(/[\s\/]/)[0]);n.focus()}else w.value=signDigits(v);fire()});
+  d.addEventListener('input',()=>{d.value=d.value.replace(/\D/g,'');fire()});
+  n.addEventListener('keydown',e=>{
+    if(e.key==='/'||e.key==='ArrowDown'){e.preventDefault();d.focus();d.select()}
+    else if(e.key==='Backspace'&&!n.value&&self.whole){e.preventDefault();w.focus()}
+  });
+  w.addEventListener('keydown',e=>{if(e.key===' '||e.key==='/'||(e.key==='ArrowRight'&&w.selectionStart===w.value.length)){e.preventDefault();n.focus()}});
+  d.addEventListener('keydown',e=>{if((e.key==='Backspace'&&!d.value)||e.key==='ArrowUp'){e.preventDefault();n.focus()}});
+  fit();return self;
+}
+function readFrac(fi,label){
+  try{const r=fi.get();fi.markBad('');return r}
+  catch(e){if(!(e instanceof MathErr))throw e;
+    fi.markBad(/наменател/.test(e.message)?'d':/ислител|минус ставят/.test(e.message)?'n':'w');
+    return {err:`${label}: ${e.message[0].toLowerCase()+e.message.slice(1)}`}}
+}
+const stepsHtml=steps=>`<ol class="steps">${steps.map(s=>`<li><div class="st">${s.t}</div>${s.h}</li>`).join('')}</ol>`;
+const fStr=f=>((f[0]?f[0]+' ':'')+f[1]+(f[2]?'/'+f[2]:'')).replace(/-/g,MINUS);
+function chips(host,items,label,onPick){items.forEach(x=>{const b=document.createElement('button');b.className='chip';b.textContent=label(x);b.onclick=()=>onPick(x);host.appendChild(b)})}
+function opbar(host,cb){host.querySelectorAll('button').forEach(b=>b.onclick=()=>{setOp(host,b.dataset.op);cb(b.dataset.op)})}
+const setOp=(host,op)=>host.querySelectorAll('button').forEach(x=>x.classList.toggle('on',(x.dataset.op||x.dataset.m)===op));
+/* кнопка «показать решение» — общая для вкладок */
+const showSol={ops:false,cmp:false,mix:false};
+function solBlock(key,steps,title,rerender){
+  if(!steps.length)return '';
+  const open=showSol[key];
+  setTimeout(()=>{const b=document.getElementById('sol-'+key);if(b)b.onclick=()=>{showSol[key]=!showSol[key];rerender()}});
+  return `<button class="btn wide ${open?'':'pri'}" id="sol-${key}">${open?'Скрыть решение ▴':title+' ▾'}</button>`+(open?stepsHtml(steps):'');
+}
+const emptyMsg=t=>`<div class="empty">${t}</div>`;
+
+/* ---------- Действия ---------- */
+const OPS_EX=[[['','1','2'],'+',['','1','3']],[['','3','4'],'−',['','2','5']],[['','2','3'],'×',['','9','10']],[['','5','6'],'÷',['','5','12']],
+  [['2','1','4'],'+',['1','5','6']],[['3','1','2'],'−',['1','3','4']],[['1','1','3'],'×',['2','1','4']],[['','-2','3'],'+',['','1','4']]];
+let opsOp='+';
+const opsA=FracInput($('#opsA'),calcOps),opsB=FracInput($('#opsB'),calcOps);
+opbar($('#opsOp'),op=>{opsOp=op;calcOps()});
+chips($('#opsEx'),OPS_EX,x=>`${fStr(x[0])} ${x[1]} ${fStr(x[2])}`,x=>{opsA.set(...x[0]);opsB.set(...x[2]);opsOp=x[1];setOp($('#opsOp'),opsOp);calcOps()});
+function calcOps(){
+  const out=$('#opsOut');$('#opsSym').textContent=opsOp;
+  const A=readFrac(opsA,'Первая дробь'),B=readFrac(opsB,'Вторая дробь');
+  const head='<div class="stepl"><span class="num">3</span>Ответ</div>';
+  if(A.err||B.err){out.innerHTML=head+`<div class="err">${A.err||B.err}</div>`;return}
+  if(A.empty||B.empty){out.innerHTML=head+emptyMsg('Введите обе дроби — ответ появится здесь.');return}
+  try{
+    const {r,steps}=solveOps(A,B,opsOp);
+    const isMixed=r.d!==1n&&babs(r.n)>r.d;
+    out.innerHTML=head+`<div class="big">${opH(A)} ${opsOp} ${opH(B,true)} = <span class="res">${isMixed?mixH(r):fH(r)}</span></div>
+      <div class="alt"><div><small>дробь</small>${fH(r)}</div>${isMixed?`<div><small>смешанное число</small>${mixH(r)}</div>`:''}<div><small>десятичная</small>${decText(r)}</div></div>`+
+      solBlock('ops',steps,'Показать решение по действиям',calcOps);
+  }catch(e){if(!(e instanceof MathErr))throw e;out.innerHTML=head+`<div class="err">${e.message}</div>`}
+}
+
+/* ---------- Сравнение ---------- */
+const CMP_EX=[[['','3','4'],['','5','7']],[['','2','3'],['','4','6']],[['','5','8'],['','3','5']],[['','-1','2'],['','-2','3']],[['','7','5'],['1','1','3']],[['','11','12'],['','13','15']]];
+const cmpA=FracInput($('#cmpA'),calcCmp),cmpB=FracInput($('#cmpB'),calcCmp);
+chips($('#cmpEx'),CMP_EX,x=>`${fStr(x[0])} и ${fStr(x[1])}`,x=>{cmpA.set(...x[0]);cmpB.set(...x[1]);calcCmp()});
+const toNum=f=>Number(f.n*1000000n/f.d)/1e6;
+function bars(items){
+  const vals=items.map(x=>toNum(x.fr));
+  const lo=Math.min(0,Math.floor(Math.min(...vals))),hi=Math.max(1,Math.ceil(Math.max(...vals)));
+  const pc=v=>(v-lo)/(hi-lo)*100;let h='<div class="scale">';
+  items.forEach((x,i)=>{
+    const v=vals[i],l=pc(Math.min(0,v)),wd=Math.abs(pc(v)-pc(0));const f=x.fr.reduce();let segs='',units='';
+    if(f.d>1n&&f.d<=40n&&hi-lo<=6){const dn=Number(f.d);for(let s=lo;s<hi;s++)for(let k=1;k<dn;k++)segs+=`<div class="seg-l" style="left:${pc(s+k/dn)}%"></div>`}
+    for(let s=lo;s<hi;s++)units+=`<div class="unit" style="left:${pc(s)}%;width:${pc(s+1)-pc(s)}%"></div>`;
+    h+=`<div class="srow"><div class="slab" style="color:${x.color}">${x.label}</div><div class="track">${units}<div class="fill" style="left:${l}%;width:${wd}%;background:${x.color}"></div>${segs}</div></div>`;
+  });
+  h+='<div class="axis">';const st=hi-lo>12?Math.ceil((hi-lo)/10):1;
+  for(let s=lo;s<=hi;s+=st)h+=`<span class="tick" style="left:${pc(s)}%">${s<0?MINUS+(-s):s}</span>`;
+  return h+'</div></div>';
+}
+function calcCmp(){
+  const out=$('#cmpOut'),sym=$('#cmpSym');
+  const A=readFrac(cmpA,'Первая дробь'),B=readFrac(cmpB,'Вторая дробь');
+  const head='<div class="stepl"><span class="num">2</span>Ответ</div>';
+  if(A.err||B.err){sym.textContent='?';out.innerHTML=head+`<div class="err">${A.err||B.err}</div>`;return}
+  if(A.empty||B.empty){sym.textContent='?';out.innerHTML=head+emptyMsg('Введите обе дроби — ответ появится здесь.');return}
+  const {sign,steps}=solveCmp(A,B);sym.textContent=sign;
+  const word=sign==='>'?'Первая дробь больше':sign==='<'?'Вторая дробь больше':'Дроби равны';
+  out.innerHTML=head+`<div class="big">${opH(A)} <span class="res">${sign}</span> ${opH(B)}</div><p style="font-weight:700;margin:.1rem 0 .4rem">${word}</p>
+    <div class="alt"><div><small>первая</small><b style="color:var(--a)">${decText(A.fr)}</b></div><div><small>вторая</small><b style="color:var(--b)">${decText(B.fr)}</b></div></div>
+    ${bars([{fr:A.fr,label:opH(A),color:'var(--a)'},{fr:B.fr,label:opH(B),color:'var(--b)'}])}
+    <p class="note">Чем длиннее полоска, тем больше дробь.</p>`+solBlock('cmp',steps,'Показать, как сравнивали',calcCmp);
+}
+
+/* ---------- Смешанные ---------- */
+const MIX_EX={toMixed:[['','17','5'],['','45','9'],['','-22','6'],['','29','4']],toImproper:[['2','3','7'],['5','1','12'],['-1','3','4'],['10','2','3']],reduce:[['','24','36'],['','125','1000'],['3','6','8'],['','18','27']]};
+const MIX_LAB={toMixed:'Введите неправильную дробь',toImproper:'Введите смешанное число (целая часть — в левом поле)',reduce:'Введите дробь'};
+let mixMode='toMixed';
+const mixA=FracInput($('#mixA'),calcMix);
+function setMode(m){
+  mixMode=m;setOp($('#mixMode'),m);$('#mixLab').textContent=MIX_LAB[m];
+  mixA.showWhole(m!=='toMixed');
+  const host=$('#mixEx');host.querySelectorAll('.chip').forEach(c=>c.remove());
+  chips(host,MIX_EX[m],fStr,x=>{mixA.set(...x);calcMix()});
+}
+$$('#mixMode button').forEach(b=>b.onclick=()=>{setMode(b.dataset.m);mixA.set(...MIX_EX[b.dataset.m][0]);calcMix()});
+function solveMix(A,act){
+  const steps=[];
+  if(act==='toImproper'){
+    if(!A.mixed){
+      if(A.intOnly)return {big:`${opH(A)} = ${fH(A.fr,{force:true})}`,steps:[{t:'Целое число',h:`<p>Целое число можно записать дробью со знаменателем 1.</p>`}]};
+      return {info:'Впишите целую часть в левое поле — тогда получится смешанное число.',steps:[]};
+    }
+    const t=A.w*A.d+A.n;
+    steps.push({t:'Умножаем целую часть на знаменатель',h:`<div class="m">${A.w} · ${A.d} = ${A.w*A.d}</div>`});
+    steps.push({t:'Прибавляем числитель',h:`<div class="m">${A.w*A.d} + ${A.n} = ${t}</div><p>Это новый числитель. Знаменатель остаётся тем же — ${A.d}.</p>`});
+    steps.push({t:'Записываем ответ',h:`<div class="m">${opH(A)} = ${sfrac(`${A.w}·${A.d} + ${A.n}`,A.d,A.neg)} = ${fH(A.fr,{force:true})}</div>${A.neg?'<p>Минус перед смешанным числом остаётся перед дробью.</p>':''}`});
+    return {big:`${opH(A)} = <span class="res">${fH(A.fr,{force:true})}</span>`,steps};
+  }
+  if(act==='reduce'){
+    if(A.intOnly)return {info:'Введите и числитель, и знаменатель.',steps:[]};
+    const n=A.mixed?A.n:babs(A.fr.n),d=A.d;
+    if(n===0n)return {big:`${opH(A)} = <span class="res">${fmtI(A.fr.n/A.fr.d)}</span>`,steps:[]};
+    const g=gcd(n,d),rn=n/g,rd=d/g;
+    const sg=A.neg?MINUS:'';
+    const redH=rd===1n?`${sg}${A.mixed?A.w+rn:rn}`:`${sg}${A.mixed?`<span class="wh">${A.w}</span>`:''}${frac(rn,rd)}`;
+    steps.push({t:'Находим НОД числителя и знаменателя',h:`<p>${gcdExplain(n,d)}</p>`});
+    if(g===1n)return {big:`${opH(A)}`,info:`НОД(${n}; ${d}) = 1 — дробь уже несократимая.`,steps};
+    steps.push({t:`Делим числитель и знаменатель на ${g}`,h:`<div class="m">${sg}${A.mixed?`<span class="wh">${A.w}</span>`:''}${frac(`${n} : ${g}`,`${d} : ${g}`)} = ${redH}</div>${A.mixed?'<p>У смешанного числа сокращаем только дробную часть.</p>':''}`});
+    return {big:`${opH(A)} = <span class="res">${redH}</span>`,info:`НОД(${n}; ${d}) = ${g}`,steps};
+  }
+  const f=A.fr;
+  if(f.d===1n)return {info:'Это целое число — дробной части у него нет.',steps:[]};
+  const a=babs(f.n),q=a/f.d,m=a%f.d;
+  if(a<f.d)return {big:opH(A),info:'Числитель меньше знаменателя — это правильная дробь, целой части у неё нет.',steps:[]};
+  if(f.n<0n)steps.push({t:'Знак',h:'<p>Дробь отрицательная. Работаем без минуса, а минус поставим перед ответом.</p>'});
+  const cd=colDiv(parseDec(a.toString()),parseDec(f.d.toString()),0,'','',true);
+  steps.push({t:'Делим числитель на знаменатель с остатком',h:`<p>Сколько раз ${f.d} помещается в ${a}? ${f.d} · ${q} = ${f.d*q}, а ${f.d} · ${q+1n} = ${f.d*(q+1n)} — уже больше ${a}.</p><div class="nbwrap">${renderGrid(cd.g)}</div><div class="m">${a} : ${f.d} = ${q} (ост. ${m})</div><p>Проверка: ${f.d} · ${q} + ${m} = ${f.d*q+m} ✓</p>`});
+  const sg=f.n<0n?MINUS:'';
+  if(m===0n){steps.push({t:'Ответ',h:`<p>Разделилось без остатка — получилось целое число ${fmtI(f.n/f.d)}.</p>`});return {big:`${opH(A)} = <span class="res">${fmtI(f.n/f.d)}</span>`,steps}}
+  const mixRaw=`${sg}<span class="wh">${q}</span>${frac(m,f.d)}`;
+  steps.push({t:'Записываем смешанное число',h:`<p>Неполное частное ${q} — целая часть, остаток ${m} — числитель, знаменатель ${f.d} тот же:</p><div class="m">${opH(A)} = ${mixRaw}</div>`});
+  const g=gcd(m,f.d);let res=mixRaw;
+  if(g>1n){res=mixH(f.reduce());steps.push({t:'Сокращаем дробную часть',h:`<p>${gcdExplain(m,f.d)}</p><div class="m">${mixRaw} = ${res}</div>`})}
+  return {big:`${opH(A)} = <span class="res">${res}</span>`,steps};
+}
+function calcMix(){
+  const out=$('#mixOut');const A=readFrac(mixA,'Ошибка');
+  const head='<div class="stepl"><span class="num">3</span>Ответ</div>';
+  if(A.err){out.innerHTML=head+`<div class="err">${A.err}</div>`;return}
+  if(A.empty){out.innerHTML=head+emptyMsg('Введите число — ответ появится здесь.');return}
+  try{
+    const r=solveMix(A,mixMode);
+    out.innerHTML=head+(r.big?`<div class="big">${r.big}</div>`:'')+(r.info?`<p style="font-weight:700">${r.info}</p>`:'')+solBlock('mix',r.steps,'Показать решение по действиям',calcMix);
+  }catch(e){if(!(e instanceof MathErr))throw e;out.innerHTML=head+`<div class="err">${e.message}</div>`}
+}
+
+/* ---------- Столбик ---------- */
+const COL_EX=[['0,74','+','0,5'],['99,9','+','0,15'],['12,305','−','4,8'],['1000','−','1,234'],['3,14','×','2,5'],['2,5','×','0,04'],['456','×','78'],['12,305','÷','0,05'],['1234','÷','12'],['0,74','÷','2'],['1','÷','3'],['1','÷','6']];
+let colOp='+',colCur=Infinity,colRes=null,colExpl=false;
+opbar($('#colOp'),op=>{colOp=op;colCur=Infinity;calcCol()});
+chips($('#colEx'),COL_EX,x=>`${x[0]} ${x[1]} ${x[2]}`,x=>{$('#colA').value=x[0];$('#colB').value=x[2];colOp=x[1];setOp($('#colOp'),colOp);colCur=Infinity;calcCol()});
+['#colA','#colB'].forEach(s=>$(s).addEventListener('input',e=>{const el=e.target;const v=el.value.replace(/[^\d,.\-−]/g,'');if(v!==el.value)el.value=v;colCur=Infinity;calcCol()}));
+$('#colA').addEventListener('keydown',e=>{const map={'+':'+','*':'×','x':'×','х':'×','/':'÷',':':'÷'};if(e.key==='-'&&$('#colA').value)map['-']='−';if(map[e.key]){e.preventDefault();colOp=map[e.key];setOp($('#colOp'),colOp);$('#colB').focus();calcCol()}});
+$('#colPrec').addEventListener('input',()=>{colCur=Infinity;calcCol()});
+function calcCol(){
+  $('#colSym').textContent=colOp;$('#precBox').style.display=colOp==='÷'?'':'none';
+  const out=$('#colOut');colRes=null;
+  const a=$('#colA').value.trim(),b=$('#colB').value.trim();
+  const head='<div class="stepl"><span class="num">3</span>Решение в столбик</div>';
+  if(!a||!b){out.innerHTML=head+emptyMsg('Введите оба числа — решение появится здесь.');return}
+  let p=parseInt($('#colPrec').value,10);if(isNaN(p)||p<0)p=5;if(p>15)p=15;
+  try{colRes=solveColumn(a,colOp,b,p)}catch(e){if(!(e instanceof MathErr))throw e;out.innerHTML=head+`<div class="err">${e.message}</div>`;return}
+  drawCol();
+}
+function drawCol(){
+  const r=colRes,out=$('#colOut'),n=r.steps.length,live=colCur!==Infinity;
+  const expr=`${decIn(parseDec($('#colA').value))} ${colOp} ${decIn(parseDec($('#colB').value))}`;
+  let h='<div class="stepl"><span class="num">3</span>Решение в столбик</div>'+`<div class="nbwrap">${renderGrid(r.g,colCur)}</div>`;
+  if(live){
+    const s=r.steps[colCur];
+    h+=`<div class="stepnav"><button class="btn" id="sPrev" ${colCur===0?'disabled':''}>◀ Назад</button><span class="cnt">${colCur+1} из ${n}</span><button class="btn pri" id="sNext" ${colCur===n-1?'disabled':''}>Дальше ▶</button></div>
+      <div class="stepbox"><div class="st">${s.t}</div>${s.h}</div>
+      <div class="btns"><button class="btn" id="sAll">Показать сразу всё</button></div>`;
+  }else{
+    h+=`<div class="big"><span class="res">${expr} = ${r.ans}</span></div>
+      <button class="btn wide pri" id="sStart">▶ Показать решение по шагам</button>
+      <div class="btns"><button class="btn" id="sExpl">${colExpl?'Скрыть пояснения ▴':'Все пояснения списком ▾'}</button></div>`+(colExpl?stepsHtml(r.steps):'');
+  }
+  out.innerHTML=h;
+  const keep=()=>{const g=out.querySelector('.nbwrap');if(g&&g.getBoundingClientRect().top<70)g.scrollIntoView({block:'start',behavior:'smooth'})};
+  if(live){$('#sPrev').onclick=()=>{colCur--;drawCol();keep()};$('#sNext').onclick=()=>{colCur++;drawCol();keep()};$('#sAll').onclick=()=>{colCur=Infinity;drawCol()}}
+  else{$('#sStart').onclick=()=>{colCur=0;drawCol()};$('#sExpl').onclick=()=>{colExpl=!colExpl;drawCol()}}
+}
+
+/* ---------- экранная клавиатура ---------- */
+let active=null;
+document.addEventListener('focusin',e=>{if(e.target.classList&&e.target.classList.contains('kb'))active=e.target});
+const kb=$('#kb');
+function setKb(on){
+  document.body.classList.toggle('kb-open',on);$('#kbBtn').classList.toggle('on',on);$('#kbBtn').setAttribute('aria-pressed',on);kb.setAttribute('aria-hidden',!on);
+  $$('input.kb').forEach(i=>{if(on){if(i.dataset.im===undefined)i.dataset.im=i.getAttribute('inputmode')||'';i.setAttribute('inputmode','none')}else if(i.dataset.im!==undefined)i.setAttribute('inputmode',i.dataset.im)});
+  document.documentElement.style.setProperty('--kbh',kb.offsetHeight+'px');store.set('fr-kb',on?'1':'0');
+  if(on)ensureActive();
+}
+$('#kbBtn').onclick=()=>setKb(!document.body.classList.contains('kb-open'));
+const visibleKb=()=>$$('.panel.active input.kb').filter(i=>i.offsetParent!==null);
+function ensureActive(){if(!active||!active.closest('.panel.active')||active.offsetParent===null)active=visibleKb()[0];if(active)active.focus({preventScroll:true});return active}
+const fireInput=el=>el.dispatchEvent(new Event('input',{bubbles:true}));
+function insertText(el,t){const v=el.value;let s=el.selectionStart,e=el.selectionEnd;if(s==null)s=e=v.length;el.value=v.slice(0,s)+t+v.slice(e);try{el.setSelectionRange(s+t.length,s+t.length)}catch(_){}fireInput(el)}
+function toggleNeg(el){const v=el.value.replace(/^[−–]/,'-');el.value=v.startsWith('-')?v.slice(1):'-'+v;fireInput(el)}
+kb.addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
+kb.addEventListener('mousedown',e=>e.preventDefault());
+kb.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+  if(k==='hide')return setKb(false);
+  const el=ensureActive();if(!el)return;const fi=el.fin;
+  if(/^\d$/.test(k))return insertText(el,k);
+  if(k===','){if(!fi)insertText(el,',');return}
+  if(k==='back'){const v=el.value;let s=el.selectionStart,en=el.selectionEnd;if(s==null)s=en=v.length;
+    if(s===en&&s===0){if(fi&&el===fi.d)fi.n.focus();else if(fi&&el===fi.n&&fi.whole)fi.w.focus();return}
+    if(s===en)s--;el.value=v.slice(0,s)+v.slice(en);try{el.setSelectionRange(s,s)}catch(_){}fireInput(el);return}
+  if(k==='clear'){if(fi){fi.clear();fi.n.focus()}else{el.value='';fireInput(el)}return}
+  if(k==='neg'){if(fi)toggleNeg(fi.whole&&fi.w.value?fi.w:fi.n);else toggleNeg(el);return}
+  if(k==='frac'){if(fi){const t=el===fi.w?fi.n:el===fi.n?fi.d:fi.n;t.focus();t.select()}return}
+  if(k==='mixed'){if(fi&&fi.whole)fi.w.focus();return}
+  if(k==='next'){const l=visibleKb();const nx=l[(l.indexOf(el)+1)%l.length];nx&&nx.focus();return}
+});
+window.addEventListener('resize',()=>document.documentElement.style.setProperty('--kbh',kb.offsetHeight+'px'));
+if(store.get('fr-kb')==='1')setKb(true);
+
+/* стартовые значения */
+opsA.set('','1','2');opsB.set('','1','3');calcOps();
+cmpA.set('','3','4');cmpB.set('','5','7');calcCmp();
+setMode('toMixed');mixA.set('','17','5');calcMix();
+$('#colA').value='0,74';$('#colB').value='0,5';calcCol();
+
+</script>
+</body>
+</html>
